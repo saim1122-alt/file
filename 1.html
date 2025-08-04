@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donation Impact Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        #map { height: 400px; }
+        .donation-card:hover { transform: translateY(-5px); }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <header class="bg-blue-600 text-white py-6 shadow-lg">
+        <div class="container mx-auto px-4">
+            <h1 class="text-3xl font-bold">Donation Impact Dashboard</h1>
+            <p class="mt-2">See where your donation can make the most impact</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Filters Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Explore Donation Opportunities</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Select City</label>
+                    <select id="cityFilter" class="w-full p-2 border border-gray-300 rounded-md">
+                        <option value="all">All Cities</option>
+                        <option value="karachi">Karachi</option>
+                        <option value="lahore">Lahore</option>
+                        <option value="islamabad">Islamabad</option>
+                        <option value="peshawar">Peshawar</option>
+                        <option value="quetta">Quetta</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                    <select id="categoryFilter" class="w-full p-2 border border-gray-300 rounded-md">
+                        <option value="all">All Categories</option>
+                        <option value="education">Education</option>
+                        <option value="health">Health</option>
+                        <option value="food">Food Security</option>
+                        <option value="shelter">Shelter</option>
+                        <option value="orphans">Orphans Support</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Priority Level</label>
+                    <select id="priorityFilter" class="w-full p-2 border border-gray-300 rounded-md">
+                        <option value="all">All Priorities</option>
+                        <option value="high">High Priority</option>
+                        <option value="medium">Medium Priority</option>
+                        <option value="low">Low Priority</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Overview -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <!-- Total Donations Card -->
+            <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
+                <h3 class="text-gray-600 font-medium">Total Donations (2023)</h3>
+                <p class="text-3xl font-bold text-gray-800 mt-2">PKR 12.7M</p>
+                <p class="text-green-600 text-sm mt-1">↑ 24% from last year</p>
+            </div>
+            
+            <!-- Most Needed Area -->
+            <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-red-500">
+                <h3 class="text-gray-600 font-medium">Most Needed Area</h3>
+                <p class="text-3xl font-bold text-gray-800 mt-2">Education</p>
+                <p class="text-red-600 text-sm mt-1">87% of target unmet</p>
+            </div>
+            
+            <!-- Top Donor City -->
+            <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+                <h3 class="text-gray-600 font-medium">Most Generous City</h3>
+                <p class="text-3xl font-bold text-gray-800 mt-2">Karachi</p>
+                <p class="text-green-600 text-sm mt-1">PKR 4.2M donated</p>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Donation by Category -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">Donation Impact by Category</h2>
+                <canvas id="categoryChart"></canvas>
+                <p class="text-sm text-gray-500 mt-2">Data shows education sector received most funding in past 3 years with best results.</p>
+            </div>
+            
+            <!-- City-wise Distribution -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">City-wise Donation Distribution</h2>
+                <canvas id="cityChart"></canvas>
+                <p class="text-sm text-gray-500 mt-2">Karachi leads in donations, but Quetta has highest unmet needs per capita.</p>
+            </div>
+        </div>
+
+        <!-- Map Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Priority Areas Map</h2>
+            <div id="map" class="rounded-md overflow-hidden"></div>
+            <p class="text-sm text-gray-500 mt-2">Red markers show high priority areas, yellow medium, and green low priority.</p>
+        </div>
+
+        <!-- Donation Opportunities -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Recommended Donation Opportunities</h2>
+            <div id="donationCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Cards will be added by JavaScript -->
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-white py-8 mt-12">
+        <div class="container mx-auto px-4">
+            <p class="text-center">© 2023 Donation Impact Tracker | Helping donors make informed decisions</p>
+        </div>
+    </footer>
+
+    <script>
+        // Mock data - in real app this would come from API
+        const donationData = {
+            cities: ['Karachi', 'Lahore', 'Islamabad', 'Peshawar', 'Quetta'],
+            categories: ['Education', 'Health', 'Food', 'Shelter', 'Orphans'],
+            donations: [
+                { id: 1, city: 'Karachi', category: 'Education', title: 'Girls School Construction', amountNeeded: 500000, amountRaised: 200000, priority: 'high', lat: 24.8607, lng: 67.0011 },
+                { id: 2, city: 'Lahore', category: 'Health', title: 'Mobile Medical Clinic', amountNeeded: 300000, amountRaised: 150000, priority: 'medium', lat: 31.5204, lng: 74.3587 },
+                { id: 3, city: 'Islamabad', category: 'Education', title: 'Vocational Training Center', amountNeeded: 400000, amountRaised: 350000, priority: 'medium', lat: 33.6844, lng: 73.0479 },
+                { id: 4, city: 'Quetta', category: 'Food', title: 'Food Relief Packages', amountNeeded: 600000, amountRaised: 120000, priority: 'high', lat: 30.1798, lng: 66.9750 },
+                { id: 5, city: 'Peshawar', category: 'Shelter', title: 'Flood Relief Housing', amountNeeded: 800000, amountRaised: 300000, priority: 'high', lat: 34.0150, lng: 71.5249 },
+                { id: 6, city: 'Karachi', category: 'Orphans', title: 'Orphanage Support Program', amountNeeded: 350000, amountRaised: 95000, priority: 'medium', lat: 24.8934, lng: 67.0281 },
+            ]
+        };
+
+        // Initialize Map
+        const map = L.map('map').setView([30.3753, 69.3451], 6);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        // Add markers to map
+        donationData.donations.forEach(donation => {
+            const percentage = Math.round((donation.amountRaised / donation.amountNeeded) * 100);
+            const color = donation.priority === 'high' ? 'red' : donation.priority === 'medium' ? 'orange' : 'green';
+            
+            const marker = L.circleMarker([donation.lat, donation.lng], {
+                radius: 8,
+                fillColor: color,
+                color: '#fff',
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(map);
+            
+            marker.bindPopup(`
+                <b>${donation.title}</b><br>
+                City: ${donation.city}<br>
+                Category: ${donation.category}<br>
+                Needed: PKR ${donation.amountNeeded.toLocaleString()}<br>
+                Raised: PKR ${donation.amountRaised.toLocaleString()} (${percentage}%)
+            `);
+        });
+
+        // Initialize Charts
+        const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+        const categoryChart = new Chart(categoryCtx, {
+            type: 'bar',
+            data: {
+                labels: donationData.categories,
+                datasets: [{
+                    label: 'Funded (%)',
+                    data: [75, 60, 45, 30, 55],
+                    backgroundColor: [
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(255, 99, 132, 0.7)',
+                        'rgba(255, 206, 86, 0.7)',
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(153, 102, 255, 0.7)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: {
+                            display: true,
+                            text: 'Percentage Funded'
+                        }
+                    }
+                }
+            }
+        });
+
+        const cityCtx = document.getElementById('cityChart').getContext('2d');
+        const cityChart = new Chart(cityCtx, {
+            type: 'doughnut',
+            data: {
+                labels: donationData.cities,
+                datasets: [{
+                    data: [42, 28, 15, 10, 5],
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.7)',
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(255, 206, 86, 0.7)',
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(153, 102, 255, 0.7)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        position: 'right'
+                    }
+                }
+            }
+        });
+
+        // Render Donation Cards
+        function renderDonationCards(filter = {}) {
+            const container = document.getElementById('donationCards');
+            container.innerHTML = '';
+            
+            const filteredDonations = donationData.donations.filter(donation => {
+                const cityMatch = filter.city ? donation.city.toLowerCase() === filter.city : true;
+                const categoryMatch = filter.category ? donation.category.toLowerCase() === filter.category : true;
+                const priorityMatch = filter.priority ? donation.priority === filter.priority : true;
+                
+                return cityMatch && categoryMatch && priorityMatch;
+            });
+            
+            filteredDonations.forEach(donation => {
+                const percentage = Math.round((donation.amountRaised / donation.amountNeeded) * 100);
+                const colorClass = donation.priority === 'high' ? 'bg-red-50 border-red-200' : 
+                                  donation.priority === 'medium' ? 'bg-yellow-50 border-yellow-200' : 
+                                  'bg-green-50 border-green-200';
+                
+                const card = document.createElement('div');
+                card.className = `donation-card ${colorClass} rounded-lg shadow-md p-6 border-l-4 transition-all duration-200 ease-in-out`;
+                card.style.borderLeftColor = donation.priority === 'high' ? '#ef4444' : 
+                                           donation.priority === 'medium' ? '#f59e0b' : '#10b981';
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-semibold text-lg text-gray-800">${donation.title}</h3>
+                        <span class="px-2 py-1 text-xs rounded-full ${donation.priority === 'high' ? 'bg-red-100 text-red-800' : 
+                                                                      donation.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' : 
+                                                                      'bg-green-100 text-green-800'}">
+                            ${donation.priority} priority
+                        </span>
+                    </div>
+                    <p class="text-gray-600 mb-3">${donation.category} • ${donation.city}</p>
+                    
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm mb-1">
+                            <span>Raised: PKR ${donation.amountRaised.toLocaleString()}</span>
+                            <span>${percentage}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="h-2 rounded-full ${donation.priority === 'high' ? 'bg-red-500' : 
+                                                          donation.priority === 'medium' ? 'bg-yellow-500' : 'bg-green-500'}" 
+                                 style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                    
+                    <p class="text-sm text-gray-600 mb-4">Still needed: PKR ${(donation.amountNeeded - donation.amountRaised).toLocaleString()}</p>
+                    
+                    <button class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md transition-colors duration-200">
+                        Donate Now
+                    </button>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        // Initial render
+        renderDonationCards();
+
+        // Filter functionality
+        document.getElementById('cityFilter').addEventListener('change', updateFilters);
+        document.getElementById('categoryFilter').addEventListener('change', updateFilters);
+        document.getElementById('priorityFilter').addEventListener('change', updateFilters);
+
+        function updateFilters() {
+            const filters = {
+                city: document.getElementById('cityFilter').value === 'all' ? null : document.getElementById('cityFilter').value,
+                category: document.getElementById('categoryFilter').value === 'all' ? null : document.getElementById('categoryFilter').value,
+                priority: document.getElementById('priorityFilter').value === 'all' ? null : document.getElementById('priorityFilter').value
+            };
+            
+            renderDonationCards(filters);
+            
+            // Zoom map to filtered city if selected
+            if (filters.city) {
+                const cityDonations = donationData.donations.filter(d => d.city.toLowerCase() === filters.city);
+                if (cityDonations.length > 0) {
+                    const avgLat = cityDonations.reduce((sum, d) => sum + d.lat, 0) / cityDonations.length;
+                    const avgLng = cityDonations.reduce((sum, d) => sum + d.lng, 0) / cityDonations.length;
+                    map.setView([avgLat, avgLng], 12);
+                }
+            } else {
+                map.setView([30.3753, 69.3451], 6);
+            }
+        }
+    </script>
+</body>
+</html>
